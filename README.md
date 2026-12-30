@@ -4,6 +4,9 @@
 
 纯前端单文件，无后端、无网络请求，双击 `index.html` 就能离线运行；手机浏览器同样可用。
 
+**在线直接用：** https://shazixiangjiao.github.io/mc-rawtext-generator/
+**下载单文件：** [Releases · v1.0.0](https://github.com/shazixiangjiao/mc-rawtext-generator/releases/latest)
+
 > 配套教程视频（B站）：[BV1Pi2FzrEA1](https://www.bilibili.com/video/BV1Pi2FzrEA1) ｜ UP：啥子香蕉
 
 ## 功能
