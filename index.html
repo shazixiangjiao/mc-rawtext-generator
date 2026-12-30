@@ -1,13 +1,3 @@
-<!--
-  Rawtext 动画指令生成器 · Minecraft 基岩版
-  作者：啥子香蕉  https://space.bilibili.com/3632315731282647
-  许可：随便用、随便改、随便二次分发，保留这一行署名就行；别拿去打包卖钱。
-  形态：纯前端单文件，没有后端、没有网络请求，双击就能离线跑。
-  说明：
-    1. 文件里 878KB 是 <script id="FONT_DATA"> 那段，装的是基岩版原版字形，只用来做「游戏内预览」的逐字对齐；
-       字形版权归 Mojang，删掉这段也能跑，只是预览区会变成空白。
-    2. 预览用的像素字体是 Cubic 11（作者 TakWolf，SIL OFL 1.1），联网时从 jsDelivr 加载，断网回退系统字体。
--->
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -136,6 +126,9 @@
   }
   .welcome-grid button:active{transform:scale(.985)}
   .welcome-grid button small{color:#8b978e;font-size:11.5px;font-weight:400}
+  .about-repo{align-items:center}
+  .about-repo .repo-url{flex:1;min-width:0;font-size:12.5px;line-height:1.35;word-break:break-all;color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(60,133,39,.35)}
+  #aboutCard a{color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(60,133,39,.35)}
   .welcome-foot{margin-top:14px;font-size:11.5px;color:#8b978e;text-align:center}
   main{max-width:720px;margin:0 auto;padding:16px}
   .card{
@@ -572,6 +565,35 @@
       <textarea class="code-area mini" id="cmdTick" readonly rows="1"></textarea>
       <button class="copy" data-target="cmdTick">复制</button>
       <div class="d" style="margin-top:8px">A 必须排在 B 之前（用链式、有条件反向或直接相邻摆放，保证同一刻先显示再减分）。积分降到 0 后动画自动停止。</div>
+    </div>
+  </section>
+
+
+  <!-- ===== 关于 ===== -->
+  <section class="card" id="aboutCard">
+    <h2>关于我们</h2>
+    <div class="d">这个生成器是免费的、开源的：随便用、随便改、随便搬，别拿去倒卖就行。</div>
+    <div class="step">
+      <div class="t">QQ</div>
+      <div class="input-row">
+        <input type="text" id="aboutQQ" value="3688457289" readonly>
+        <button class="copy" data-target="aboutQQ">复制</button>
+      </div>
+    </div>
+    <div class="step">
+      <div class="t">微信</div>
+      <div class="input-row">
+        <input type="text" id="aboutWx" value="hgg6667891" readonly>
+        <button class="copy" data-target="aboutWx">复制</button>
+      </div>
+    </div>
+    <div class="step">
+      <div class="t">开源地址（GitHub）</div>
+      <div class="input-row about-repo">
+        <a class="repo-url" href="https://github.com/shazixiangjiao/mc-rawtext-generator" target="_blank" rel="noopener">github.com/shazixiangjiao/mc-rawtext-generator</a>
+        <button class="copy" data-copy="https://github.com/shazixiangjiao/mc-rawtext-generator">复制</button>
+      </div>
+      <div class="d" style="margin-top:8px">备用在线版：<a href="https://shazixiangjiao.github.io/mc-rawtext-generator/" target="_blank" rel="noopener">shazixiangjiao.github.io/mc-rawtext-generator</a></div>
     </div>
   </section>
 
@@ -2182,7 +2204,8 @@ function drawHud(cv, text){
     { m: 'custom', t: '自创动画', d: '手动写帧，逐帧 / 位移' },
     { m: 'tr', t: 'translate 显示', d: '按条件显示不同文字' },
     { m: 'bar', t: '进度条', d: '划过去 / 加载式' },
-    { m: 'comp', t: '综合编辑', d: '把上面的拼成一条 rawtext' }
+    { m: 'comp', t: '综合编辑', d: '把上面的拼成一条 rawtext' },
+    { m: 'about', t: '关于我们', d: '联系方式 · 开源地址' }
   ];
   (function(){
     var grid = $('welcomeGrid');
@@ -2198,8 +2221,16 @@ function drawHud(cv, text){
         b.dataset.busy = '1';
         var w = $('welcome');
         w.classList.add('leaving');
-        window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
-        setMode(pg.m);
+        if (pg.m === 'about'){
+          w.classList.add('hidden');
+          w.classList.remove('leaving');
+          document.body.classList.remove('lock');
+          var ab = $('aboutCard');
+          if (ab) ab.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+          setMode(pg.m);
+        }
         playEnter();
         setTimeout(function(){
           w.classList.add('hidden');
@@ -2259,6 +2290,12 @@ function drawHud(cv, text){
   $('copyFrames').addEventListener('click', function(){
     var txt = currentFrames().map(function(t, i){ return '第' + (i + 1) + '帧：' + t; }).join('\n');
     copyText(txt, this);
+  });
+
+  document.querySelectorAll('[data-copy]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      copyText(btn.dataset.copy, btn);
+    });
   });
 
   document.querySelectorAll('.copy[data-target]').forEach(function(btn){
