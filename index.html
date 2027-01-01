@@ -135,6 +135,14 @@
   }
   .welcome-grid button:active{transform:scale(.985)}
   .welcome-grid button small{color:#8b978e;font-size:11.5px;font-weight:400}
+  body.no-tabs #tabs{display:none}
+  #settingsCard.page{
+    position:fixed;inset:0;z-index:124;margin:0;border:0;border-radius:0;
+    background:var(--bg);overflow:auto;
+    padding:calc(60px + env(safe-area-inset-top)) max(16px, calc(50vw - 360px)) calc(24px + env(safe-area-inset-bottom));
+  }
+  #settingsCard.page .page-title{font-size:19px;font-weight:600;color:var(--text);letter-spacing:.2px;margin:0 0 14px;text-transform:none}
+  .setbtn.close{border-color:var(--accent);color:#fff;background:var(--accent)}
   .set-group{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
   .set-group .t{font-size:12.5px;color:var(--mute);margin-bottom:8px}
   .swatches{display:flex;flex-wrap:wrap;gap:9px;padding:3px 2px}
@@ -613,7 +621,7 @@
 
   <!-- ===== 设置 ===== -->
   <section class="card" id="settingsCard">
-    <h2>设置</h2>
+    <h2 class="page-title">设置</h2>
 
     <div class="set-group" style="border-top:0;margin-top:4px;padding-top:0">
       <div class="t">个性设置 · 主题色</div>
@@ -2255,15 +2263,35 @@ function drawHud(cv, text){
 
   renderComp();
 
-  $('openSettings').addEventListener('click', function(){
+  var settingsOpen = false;
+  function openSettings(){
     var w = $('welcome');
     if (w && !w.classList.contains('hidden')){
       w.classList.add('hidden');
       w.classList.remove('leaving');
-      document.body.classList.remove('lock');
     }
-    var ab = $('settingsCard');
-    if (ab) ab.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('settingsCard').classList.add('page');
+    document.body.classList.add('lock', 'no-tabs');
+    var b = $('openSettings');
+    b.textContent = '✕';
+    b.setAttribute('aria-label', '关闭设置');
+    b.title = '关闭设置';
+    b.classList.add('close');
+    settingsOpen = true;
+    $('settingsCard').scrollTop = 0;
+  }
+  function closeSettings(){
+    $('settingsCard').classList.remove('page');
+    document.body.classList.remove('lock', 'no-tabs');
+    var b = $('openSettings');
+    b.textContent = '⚙';
+    b.setAttribute('aria-label', '设置');
+    b.title = '设置';
+    b.classList.remove('close');
+    settingsOpen = false;
+  }
+  $('openSettings').addEventListener('click', function(){
+    if (settingsOpen) closeSettings(); else openSettings();
   });
 
   /* ---------- 设置：个性设置（主题色） ---------- */
@@ -2327,8 +2355,7 @@ function drawHud(cv, text){
           w.classList.add('hidden');
           w.classList.remove('leaving');
           document.body.classList.remove('lock');
-          var ab = $('settingsCard');
-          if (ab) ab.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          openSettings();
         } else {
           window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
           setMode(pg.m);
