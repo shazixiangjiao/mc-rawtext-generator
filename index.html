@@ -2263,10 +2263,11 @@ function drawHud(cv, text){
 
   renderComp();
 
-  var settingsOpen = false;
-  function openSettings(){
+  var settingsOpen = false, settingsFromWelcome = false;
+  function openSettings(fromWelcome){
     var w = $('welcome');
-    if (w && !w.classList.contains('hidden')){
+    settingsFromWelcome = !!fromWelcome || !!(w && !w.classList.contains('hidden'));
+    if (w){
       w.classList.add('hidden');
       w.classList.remove('leaving');
     }
@@ -2289,6 +2290,16 @@ function drawHud(cv, text){
     b.title = '设置';
     b.classList.remove('close');
     settingsOpen = false;
+    if (settingsFromWelcome){
+      var w = $('welcome');
+      if (w){
+        w.classList.remove('hidden');
+        w.classList.remove('leaving');
+        $('welcomeGrid').scrollTop = 0;
+      }
+      document.body.classList.add('lock');
+    }
+    settingsFromWelcome = false;
   }
   $('openSettings').addEventListener('click', function(){
     if (settingsOpen) closeSettings(); else openSettings();
@@ -2355,7 +2366,7 @@ function drawHud(cv, text){
           w.classList.add('hidden');
           w.classList.remove('leaving');
           document.body.classList.remove('lock');
-          openSettings();
+          openSettings(true);
         } else {
           window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
           setMode(pg.m);
