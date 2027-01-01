@@ -33,11 +33,20 @@
   }
   header{
     position:sticky;top:0;z-index:10;
+    display:flex;align-items:center;gap:10px;
     background:rgba(247,247,245,.92);
     backdrop-filter:blur(8px);
     border-bottom:1px solid var(--line);
-    padding:12px 16px 10px;
+    padding:12px 16px 10px 56px;
   }
+  .setbtn{
+    position:fixed;top:10px;left:12px;z-index:130;
+    width:32px;height:32px;padding:0;border-radius:10px;
+    border:1px solid var(--line);background:#fff;color:var(--mute);
+    font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center;
+    cursor:pointer;-webkit-tap-highlight-color:transparent;
+  }
+  .setbtn:active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
   .brand{
     font-size:16px;font-weight:600;letter-spacing:.3px;
     display:flex;align-items:center;gap:8px;
@@ -113,7 +122,7 @@
   .welcome h1{
     font-size:21px;line-height:1.45;margin:0 0 4px;font-weight:600;letter-spacing:.2px;
   }
-  .welcome h1 span{color:#3c8527}
+  .welcome h1 span{color:var(--accent)}
   .welcome p{color:#6c7a71;font-size:13px;margin:8px 0 16px}
   .welcome-grid{display:flex;flex-direction:column;gap:9px}
   .welcome-grid button{
@@ -126,9 +135,17 @@
   }
   .welcome-grid button:active{transform:scale(.985)}
   .welcome-grid button small{color:#8b978e;font-size:11.5px;font-weight:400}
+  .set-group{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+  .set-group .t{font-size:12.5px;color:var(--mute);margin-bottom:8px}
+  .swatches{display:flex;flex-wrap:wrap;gap:9px;padding:3px 2px}
+  .sw-btn{width:29px;height:29px;border-radius:50%;border:0;padding:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
+  .sw-btn.on{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--text)}
+  .custom-color .mini-btn{flex:0 0 auto;padding:0 12px}
+  .custom-color{display:flex;align-items:center;gap:9px;margin-top:12px;font-size:12.5px;color:var(--mute)}
+  .custom-color input[type=color]{width:40px;height:30px;padding:0;border:1px solid var(--line);border-radius:8px;background:#fff}
   .about-repo{align-items:center}
   .about-repo .repo-url{flex:1;min-width:0;font-size:12.5px;line-height:1.35;word-break:break-all;color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(60,133,39,.35)}
-  #aboutCard a{color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(60,133,39,.35)}
+  #settingsCard a{color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(60,133,39,.35)}
   .welcome-foot{margin-top:14px;font-size:11.5px;color:#8b978e;text-align:center}
   main{max-width:720px;margin:0 auto;padding:16px}
   .card{
@@ -364,8 +381,33 @@
   .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
   .hidden{display:none}
 </style>
+<script>
+/* 主题色：尽早应用，避免打开时闪一下默认绿 */
+(function(){
+  var KEY = 'rawtext_theme', DEF = '#3c8527';
+  function soft(hex){
+    var c = hex.replace('#','');
+    if (c.length === 3) c = c[0]+c[0]+c[1]+c[1]+c[2]+c[2];
+    var r = parseInt(c.substr(0,2),16), g = parseInt(c.substr(2,2),16), b = parseInt(c.substr(4,2),16);
+    function m(v){ return Math.round(255 - (255 - v) * 0.1); }
+    return 'rgb(' + m(r) + ',' + m(g) + ',' + m(b) + ')';
+  }
+  function apply(hex, save){
+    var root = document.documentElement;
+    root.style.setProperty('--accent', hex);
+    root.style.setProperty('--accent-soft', soft(hex));
+    if (save) { try { localStorage.setItem(KEY, hex); } catch(e){} }
+  }
+  window.__theme = { KEY: KEY, DEF: DEF, apply: apply, get: function(){
+    try { return localStorage.getItem(KEY) || DEF; } catch(e){ return DEF; }
+  } };
+  apply(window.__theme.get(), false);
+})();
+</script>
 </head>
 <body>
+
+<button class="setbtn" id="openSettings" aria-label="设置" title="设置">⚙</button>
 
 <header>
   <div class="brand"><i></i><span>Rawtext 动画指令生成器</span><small>/ titleraw</small></div>
@@ -569,9 +611,23 @@
   </section>
 
 
-  <!-- ===== 关于 ===== -->
-  <section class="card" id="aboutCard">
-    <h2>关于我们</h2>
+  <!-- ===== 设置 ===== -->
+  <section class="card" id="settingsCard">
+    <h2>设置</h2>
+
+    <div class="set-group" style="border-top:0;margin-top:4px;padding-top:0">
+      <div class="t">个性设置 · 主题色</div>
+      <div class="swatches" id="swatches"></div>
+      <div class="custom-color">
+        <span>自定义</span>
+        <input type="color" id="themeColor" value="#3c8527">
+        <button class="mini-btn" id="themeReset">恢复默认</button>
+      </div>
+      <div class="d" style="margin-top:8px">换完立刻生效，存在本地，下次打开还是这个颜色。</div>
+    </div>
+
+    <div class="set-group">
+    <div class="t">联系我们</div>
     <div class="d">这个生成器是免费的、开源的：随便用、随便改、随便搬，别拿去倒卖就行。</div>
     <div class="step">
       <div class="t">QQ</div>
@@ -594,6 +650,7 @@
         <button class="copy" data-copy="https://github.com/shazixiangjiao/mc-rawtext-generator">复制</button>
       </div>
       <div class="d" style="margin-top:8px">备用在线版：<a href="https://shazixiangjiao.github.io/mc-rawtext-generator/" target="_blank" rel="noopener">shazixiangjiao.github.io/mc-rawtext-generator</a></div>
+    </div>
     </div>
   </section>
 
@@ -2198,6 +2255,51 @@ function drawHud(cv, text){
 
   renderComp();
 
+  $('openSettings').addEventListener('click', function(){
+    var w = $('welcome');
+    if (w && !w.classList.contains('hidden')){
+      w.classList.add('hidden');
+      w.classList.remove('leaving');
+      document.body.classList.remove('lock');
+    }
+    var ab = $('settingsCard');
+    if (ab) ab.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  /* ---------- 设置：个性设置（主题色） ---------- */
+  (function(){
+    var T = window.__theme;
+    var PRESET = ['#3c8527', '#2f6fd0', '#7a4fbf', '#d6336c', '#e0620d', '#0f9d94', '#3f3f3a'];
+    var box = $('swatches'), picker = $('themeColor');
+    if (!box) return;
+    PRESET.forEach(function(hex){
+      var b = document.createElement('button');
+      b.className = 'sw-btn';
+      b.dataset.hex = hex;
+      b.style.background = hex;
+      b.title = hex;
+      b.addEventListener('click', function(){ setTheme(hex); });
+      box.appendChild(b);
+    });
+    function mark(hex){
+      var hit = false;
+      document.querySelectorAll('.sw-btn').forEach(function(b){
+        var on = b.dataset.hex.toLowerCase() === hex.toLowerCase();
+        b.classList.toggle('on', on);
+        if (on) hit = true;
+      });
+      if (!hit) document.querySelectorAll('.sw-btn').forEach(function(b){ b.classList.remove('on'); });
+      picker.value = hex.toLowerCase();
+    }
+    function setTheme(hex){
+      T.apply(hex, true);
+      mark(hex);
+    }
+    mark(T.get());
+    picker.addEventListener('input', function(){ setTheme(picker.value); });
+    $('themeReset').addEventListener('click', function(){ setTheme(T.DEF); toast('已恢复默认主题色'); });
+  })();
+
   /* ---------- 欢迎页（每次打开都先显示） ---------- */
   var PAGES = [
     { m: 'type', t: '打字机动画', d: '逐字打出，追加 / 累积' },
@@ -2205,7 +2307,7 @@ function drawHud(cv, text){
     { m: 'tr', t: 'translate 显示', d: '按条件显示不同文字' },
     { m: 'bar', t: '进度条', d: '划过去 / 加载式' },
     { m: 'comp', t: '综合编辑', d: '把上面的拼成一条 rawtext' },
-    { m: 'about', t: '关于我们', d: '联系方式 · 开源地址' }
+    { m: 'about', t: '设置', d: '个性设置 · 联系我们' }
   ];
   (function(){
     var grid = $('welcomeGrid');
@@ -2225,7 +2327,7 @@ function drawHud(cv, text){
           w.classList.add('hidden');
           w.classList.remove('leaving');
           document.body.classList.remove('lock');
-          var ab = $('aboutCard');
+          var ab = $('settingsCard');
           if (ab) ab.scrollIntoView({ behavior: 'smooth', block: 'start' });
         } else {
           window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
