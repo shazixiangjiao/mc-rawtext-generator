@@ -143,6 +143,8 @@
   }
   #settingsCard.page .page-title{font-size:19px;font-weight:600;color:var(--text);letter-spacing:.2px;margin:0 0 14px;text-transform:none}
   .setbtn.close{border-color:var(--accent);color:#fff;background:var(--accent)}
+  .hit-line{margin-top:22px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}
+  .hit-line span{display:block}
   .set-group{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
   .set-group .t{font-size:12.5px;color:var(--mute);margin-bottom:8px}
   .swatches{display:flex;flex-wrap:wrap;gap:9px;padding:3px 2px}
@@ -660,7 +662,10 @@
       <div class="d" style="margin-top:8px">备用在线版：<a href="https://shazixiangjiao.github.io/mc-rawtext-generator/" target="_blank" rel="noopener">shazixiangjiao.github.io/mc-rawtext-generator</a></div>
     </div>
     </div>
-  </section>
+    <div class="hit-line"><span id="hitCount" style="display:none"></span>
+    <button class="mini-btn" id="clearDraft" style="margin-top:10px">清除本地草稿</button>
+  </div>
+</section>
 
 </main>
 
@@ -3232,9 +3237,130 @@ function drawHud(cv, text){
   window.addEventListener('resize', function(){
     clearTimeout(rzT); rzT = setTimeout(paintFrame, 120);
   });
-  renderFrames();
-  renderSeg();
-  update(false);
+  /* ---------- 本地草稿：自动保存，下次打开接着写 ---------- */
+  var DRAFT_KEY = 'rawtext_draft_v1', draftT = null;
+  function snapshot(){
+    return { v:1, t:Date.now(), mode:state.mode, text:state.text, frames:state.frames,
+      sb:state.sb, init:state.init, sel:state.sel, shell:!!state.shell,
+      bar:state.bar, comp:state.comp, compRaw:state.compRaw, tr:state.tr,
+      uni:!!state.uni, plate:!!state.plate, gui:state.gui, fmt:state.fmt };
+  }
+  function saveDraft(){
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(snapshot())); } catch(e){}
+  }
+  function saveDraftSoon(){ clearTimeout(draftT); draftT = setTimeout(saveDraft, 400); }
+  var __origUpdate = update;
+  update = function(a){ var r = __origUpdate(a); saveDraftSoon(); return r; };
+  window.addEventListener('pagehide', saveDraft);
+  document.addEventListener('visibilitychange', function(){
+    if (document.visibilityState === 'hidden') saveDraft();
+  });
+
+  function projectState(){
+    $('typeText').value = state.text || '';
+    $('sbName').value = state.sb || '';
+    $('sbInit').value = state.init || '';
+    $('selInput').value = state.sel || '@a';
+    $('trCond').value = state.tr.cond || '';
+    $('trYes').value = state.tr.yes || '';
+    $('trNo').value = state.tr.no || '';
+    $('uniBtn').classList.toggle('on', !!state.uni);
+    $('plateBtn').classList.toggle('on', !!state.plate);
+    document.querySelectorAll('#guiSeg button').forEach(function(b){
+      b.classList.toggle('on', Number(b.dataset.gui) === Number(state.gui));
+    });
+    document.querySelectorAll('#shellSeg button').forEach(function(b){
+      b.classList.toggle('on', (b.dataset.shell === '1') === !!state.shell);
+    });
+    syncBarPanel();
+    setMode(state.mode);
+    renderComp();
+  }
+
+  function restoreDraft(){
+    var raw = null;
+    try { raw = localStorage.getItem(DRAFT_KEY); } catch(e){ return false; }
+    if (!raw) return false;
+    var d = null;
+    try { d = JSON.parse(raw); } catch(e){ return false; }
+    if (!d || d.v !== 1) return false;
+    if (typeof d.text === 'string') state.text = d.text;
+    if (Array.isArray(d.frames) && d.frames.length) state.frames = d.frames.slice(0, 40).map(String);
+    if (typeof d.sb === 'string' && d.sb) state.sb = d.sb;
+    if (typeof d.init === 'string') state.init = d.init;
+    if (typeof d.sel === 'string' && d.sel) state.sel = d.sel;
+    if (typeof d.shell === 'boolean') state.shell = d.shell;
+    if (d.bar && typeof d.bar === 'object') state.bar = Object.assign({}, state.bar, d.bar);
+    if (Array.isArray(d.comp) && d.comp.length) state.comp = d.comp;
+    if (d.compRaw && typeof d.compRaw === 'object') state.compRaw = d.compRaw;
+    if (d.tr && typeof d.tr === 'object') state.tr = Object.assign({}, state.tr, d.tr);
+    if (typeof d.uni === 'boolean') state.uni = d.uni;
+    if (typeof d.plate === 'boolean') state.plate = d.plate;
+    if (d.gui) state.gui = Number(d.gui) || 1;
+    if (d.fmt && typeof d.fmt === 'object') state.fmt = Object.assign({}, state.fmt, d.fmt);
+    if (typeof d.mode === 'string' && /^(type|custom|tr|bar|comp)$/.test(d.mode)) state.mode = d.mode;
+    try { projectState(); } catch(e){ return false; }
+    return true;
+  }
+
+  var clearBtn = $('clearDraft');
+  if (clearBtn) clearBtn.addEventListener('click', function(){
+    try { localStorage.removeItem(DRAFT_KEY); } catch(e){}
+    toast('已清除本地草稿，当前内容不受影响');
+  });
+
+  if (!restoreDraft()){
+    renderFrames();
+    renderSeg();
+    update(false);
+  } else {
+    toast('已恢复上次没写完的指令');
+  }
+})();
+</script>
+<script>
+/* 访问统计（abacus / Cloudflare Workers KV）
+   - 只算「前台停留满 15 秒」的打开，过滤发布预览、秒退与脚本探测
+   - 同一浏览器环境 12 小时内只累加一次；失败静默
+   - 总数：/get/mcrawtext/opens   豆包入口：/get/mcrawtext/inapp   网页入口：/get/mcrawtext/webpage */
+(function(){
+  var API = 'https://abacus.jasoncameron.dev';
+  var LS = 'rawtext_hit_ts', GAP = 12*3600*1000, WAIT = 15000;
+  var ua = (navigator.userAgent || '');
+  var host = location.hostname || '';
+  var src = (/ByteDance|Bytedance|doubao|Miaoda/i.test(ua) || /doubao\.link$/.test(host)) ? 'inapp' : 'webpage';
+  function show(n){
+    var el = document.getElementById('hitCount');
+    if (!el) return;
+    el.textContent = '本页累计被打开 ' + Number(n).toLocaleString() + ' 次';
+    el.style.display = '';
+  }
+  function get(path, cb){
+    var ctl = new AbortController(), t = setTimeout(function(){ ctl.abort(); }, 6000);
+    fetch(API + path, { signal: ctl.signal, mode: 'cors' })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(d){ if (d && typeof d.value === 'number') cb(d.value); })
+      .catch(function(){})
+      .then(function(){ clearTimeout(t); });
+  }
+  function start(){
+    if (window.__hitStarted) return;
+    window.__hitStarted = 1;
+    get('/get/mcrawtext/opens', show);
+    var last = 0;
+    try { last = parseInt(localStorage.getItem(LS) || '0', 10) || 0; } catch(e){}
+    if (Date.now() - last < GAP) return;
+    setTimeout(function(){
+      if (document.visibilityState !== 'visible') return;
+      get('/hit/mcrawtext/' + src, function(){});
+      get('/hit/mcrawtext/opens', function(n){
+        show(n);
+        try { localStorage.setItem(LS, String(Date.now())); } catch(e){}
+      });
+    }, WAIT);
+  }
+  if (document.readyState === 'complete') setTimeout(start, 600);
+  else window.addEventListener('load', function(){ setTimeout(start, 600); });
 })();
 </script>
 </body>
