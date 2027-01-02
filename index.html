@@ -1060,7 +1060,7 @@
     if (b.type === 'text') return [b.text || ''];
     if (b.type === 'selector') return [b.sel || ''];
     if (b.type === 'score') return ['(' + (b.name || '@s') + ':' + (b.objective || 'sb') + ')'];
-    return [b.yes || ''];
+    return [b.branch === 'no' ? (b.no || '') : (b.yes || '')];
   }
 
   /* 各块按同一时间轴播放：短块播完后停在最后一帧 */
@@ -1086,7 +1086,7 @@
       else if (b.type === 'text') parts.push(b.text || '');
       else if (b.type === 'selector') parts.push(b.sel || '');
       else if (b.type === 'score') parts.push('(' + (b.name || '@s') + ':' + (b.objective || 'sb') + ')');
-      else parts.push(b.yes || '');
+      else parts.push(b.branch === 'no' ? (b.no || '') : (b.yes || ''));
     });
     return parts.join('');
   }
@@ -2022,7 +2022,7 @@ function drawHud(cv, text){
     if (kind === 'text') return { type: 'text', text: '' };
     if (kind === 'selector') return { type: 'selector', sel: '@s' };
     if (kind === 'score') return { type: 'score', name: '@s', objective: 'sb' };
-    return { type: 'tr', cond: '@s[m=0]', yes: '', no: '' };
+    return { type: 'tr', cond: '@s[m=0]', yes: '', no: '', branch: 'yes' };
   }
 
   function mkLabel(t){ var l = document.createElement('label'); l.textContent = t; return l; }
@@ -2151,6 +2151,9 @@ function drawHud(cv, text){
       el.appendChild(mkInput(b, 'yes', '条件成立时显示'));
       el.appendChild(mkLabel('不满足显示（可留空）'));
       el.appendChild(mkInput(b, 'no', '留空 = 不显示'));
+      if (!b.branch) b.branch = 'yes';
+      el.appendChild(mkLabel('预览看哪一支（只影响网页预览，指令里两支都会生成）'));
+      el.appendChild(mkSeg(b, 'branch', [{ v: 'yes', t: '满足时' }, { v: 'no', t: '不满足时' }]));
     }
   }
 
